@@ -1,0 +1,11 @@
+# PyCharm project settings
+.idea/
+
+# macOS folder metadata
+.DS_Store
+
+# Virtual environment (recreate with: pip install -r requirements.txt)
+.venv/
+
+# Kaggle competition data (download separately, see README)
+home-credit-default-risk/
