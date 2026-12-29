@@ -1,22 +1,22 @@
-# Classifying Credit Risk Using Non-Traditional Financial Data
+# Predicting Credit Risk Beyond Credit Scores
 
-Predicting loan default on the Kaggle [Home Credit Default Risk](https://www.kaggle.com/competitions/home-credit-default-risk) dataset, and testing whether alternative data (credit bureau history and previous loan applications) adds statistically significant predictive power beyond traditional credit scores.
+Predicting loan default on the Kaggle [Home Credit Default Risk](https://www.kaggle.com/competitions/home-credit-default-risk) dataset, and testing whether additional applicant data (application details, credit bureau history and previous loan applications) adds statistically significant predictive power beyond external credit scores.
 
 *Graduate final project for CIS 581: Computational Learning. 
 Author: Todd Sekmistrz.*
 
 ## Key results
 
-- **XGBoost reached a test ROC AUC of 0.772**, compared with 0.724 for a logistic regression that uses only the three external credit scores, which is the information a lender would have without collecting extra data.
+- **XGBoost reached a test ROC AUC of 0.772**, compared with 0.724 for a logistic regression that uses only the three external credit scores (`EXT_SOURCE_1` to `EXT_SOURCE_3`).
 - **The improvement is statistically significant.** A paired bootstrap on the held-out test set gave a gain of +0.0485 ROC AUC, with a 95% confidence interval of +0.044 to +0.053. XGBoost also beat the best logistic regression model by +0.011 (95% CI +0.009 to +0.014).
-- **Each added data source improved cross-validated performance.** XGBoost rose from 0.757 on the application data alone, to 0.765 with engineered and credit bureau features, to 0.770 with previous applications added.
-- **Traditional credit scores still matter most.** The average of the three external credit scores was the top feature in both tree ensembles. Alternative data is best used to supplement credit scores, not to replace them.
+- **Most of the gain came from the application data and a stronger model.** In cross-validation, ROC AUC rose from 0.722 for the credit-score baseline to 0.757 for XGBoost on the application data. Engineered and credit bureau features raised it to 0.765, and previous applications to 0.770.
+- **Credit scores still matter most.** The average of the three external credit scores was the top feature in both tree ensembles. The additional data is best used to supplement credit scores, not to replace them.
 
 ## The business problem
 
 Home Credit lends to many people with little or no credit history. Without a reliable picture of an applicant's risk, a lender either approves loans that are never repaid or turns away customers who would have repaid. Home Credit collected additional application, credit bureau and loan history data and released it as a Kaggle competition.
 
-This project tested **whether that extra data, combined with machine learning, measurably improves default prediction compared with traditional credit scores alone.**
+This project tested **whether that extra data, combined with machine learning, measurably improves default prediction compared with external credit scores alone.**
 
 ## Data
 
@@ -39,7 +39,7 @@ This project tested **whether that extra data, combined with machine learning, m
    - XGBoost receives the numeric columns as-is, because it handles missing values natively.
 
    Because preprocessing is part of each pipeline, imputation and scaling are re-fit on the training folds only, so no information leaks from the validation or test data.
-4. **Handled class imbalance.** Every split was stratified. The logistic regression, decision tree and random forest models also used `class_weight='balanced'`.
+4. **Handled class imbalance.** Every split was stratified. The logistic regression, decision tree and random forest models also used `class_weight='balanced'`. XGBoost was trained without class weighting.
 5. **Compared seven models.**
    - Two baselines: always approve, and logistic regression on the three external credit scores only.
    - Logistic regression (unweighted and balanced), a decision tree, a random forest, and XGBoost.
@@ -121,12 +121,12 @@ Neither interval includes zero, so both improvements are statistically significa
   | Balanced class weights | 13,512 of 19,860 (68%) | 71,229 of 226,148 (31.5%) |
 
   Where to set the cutoff depends on the cost of a default compared with the profit lost by declining a customer who would have repaid.
-- **Supplement credit scores, don't replace them.** The credit scores remain the strongest predictors, so the practical recommendation is to keep using them where available and add the alternative data on top.
+- **Supplement credit scores, don't replace them.** The credit scores remain the strongest predictors, so the practical recommendation is to keep using them where available and layer the additional data on top.
 
 ## Limitations and next steps
 
 - **Put a dollar value on the improvement.** This needs the average loss per default and the average profit per repaid loan, which are not in the Kaggle data.
-- **Evaluate on thin-file applicants.** Score the model separately on applicants with missing credit scores or no bureau history, where alternative data should matter most.
+- **Evaluate on thin-file applicants.** Score the model separately on applicants with missing credit scores or no bureau history, where the additional data should matter most.
 - **Add the remaining tables.** Four supplementary tables were not used: `installments_payments`, `credit_card_balance`, `POS_CASH_balance` and `bureau_balance`.
 - **Review fairness.** Gender appeared among XGBoost's most important features. Many jurisdictions restrict the use of protected attributes in credit decisions, so a production model would need a fairness review and would likely drop such features.
 
@@ -140,7 +140,7 @@ pip install -r requirements.txt
 
 **2. Download the data.** The data is not included in this repository. Accept the competition rules on [Kaggle](https://www.kaggle.com/competitions/home-credit-default-risk/data), download the data, and place `application_train.csv`, `bureau.csv` and `previous_application.csv` in a folder named `home-credit-default-risk/` next to `home_credit_script.py`.
 
-**3. Choose a run step.** The run flags are at the top of `home_credit_script.py`. Set one flag to `True` at a time, then run the script.
+**3. Choose a run step.** The run flags are at the top of `home_credit_script.py`. Set the flag for each step you want to run to `True` and the others to `False`, then run the script. To reproduce the "+ Engineered & bureau features" column, also uncomment `Engr_And_Bureau_Feats` in the `feature_sets` list.
 
 | Flag | What it does |
 |---|---|
